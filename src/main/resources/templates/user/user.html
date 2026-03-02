@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Phuong Cinema</title>
+  <link rel="stylesheet" href="../../css/style-user.css">
+</head>
+
+<body>
+
+<header>
+  <h1>🎬 PHUONG CINEMA</h1>
+  <nav>
+    <ul>
+      <li><a href="/user" class="active">Trang chủ</a></li>
+      <li><a href="/user/movie">Danh sách phim</a></li>
+      <li><a href="/user/schedule">Lịch chiếu</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <h2>Bom Tấn 2026</h2>
+    <p>Trải nghiệm điện ảnh đỉnh cao</p>
+    <button>XEM NGAY</button>
+  </div>
+</section>
+
+<main>
+
+  <h2 class="section-title">🎬 Phim Đang Chiếu</h2>
+  <div class="slider-container">
+    <button class="slider-btn left" onclick="scrollMovies('nowShowing', -1)">❮</button>
+    <div class="movie-slider" id="nowShowing"></div>
+    <button class="slider-btn right" onclick="scrollMovies('nowShowing', 1)">❯</button>
+  </div>
+
+  <h2 class="section-title">🎬 Phim Sắp Chiếu</h2>
+  <div class="slider-container">
+    <button class="slider-btn left" onclick="scrollMovies('comingSoon', -1)">❮</button>
+    <div class="movie-slider" id="comingSoon"></div>
+    <button class="slider-btn right" onclick="scrollMovies('comingSoon', 1)">❯</button>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-container">
+
+    <div class="footer-col">
+      <h3>🎬 PHUONG CINEMA</h3>
+      <p>Hệ thống rạp chiếu phim hiện đại, trải nghiệm điện ảnh đỉnh cao.</p>
+    </div>
+
+    <div class="footer-col">
+      <h4>Liên hệ</h4>
+      <ul class="contact-list">
+        <li>📍Thôn Yên Nhân, Xã Mê Linh, Hà Nội</li>
+        <li>0965792480</li>
+        <li>📧 phuongcinema@gmail.com</li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h4>Kết nối</h4>
+      <p>Facebook: Phuong Cinema</p>
+      <p>Instagram: @phuongcinema</p>
+      <p>Giờ mở cửa: 8:00 - 23:30</p>
+    </div>
+
+  </div>
+
+  <div class="footer-bottom">
+    © 2026 PHUONG CINEMA | All Rights Reserved
+  </div>
+</footer>
+
+<script>
+  let nowContainer = document.getElementById("nowShowing");
+  let comingContainer = document.getElementById("comingSoon");
+
+  fetch("/api/movies")
+  .then(res => res.json())
+  .then(movies => {
+
+      movies.forEach(movie => {
+
+          let card = `
+              <div class="movie-card" onclick="goDetail(${movie.id})">
+                  <img src="https://picsum.photos/400/600?random=${Math.random()}">
+                  <h3>${movie.name}</h3>
+                  <p>${movie.genre}</p>
+                  <span>⭐ ${movie.rating}</span>
+              </div>
+          `;
+
+          if (movie.status === "NOW_SHOWING") {
+              nowContainer.innerHTML += card;
+          } else if (movie.status === "COMING_SOON") {
+              comingContainer.innerHTML += card;
+          }
+
+      });
+
+  });
+
+      function goDetail(id) {
+        window.location.href = "/user/movies?id=" + id;
+      }
+
+  function scrollMovies(containerId, direction) {
+      const container = document.getElementById(containerId);
+      const scrollAmount = 500;
+      container.scrollBy({
+          left: direction * scrollAmount,
+          behavior: 'smooth'
+      });
+  }
+
+  function loadSchedules() {
+      let schedules = JSON.parse(localStorage.getItem("schedules")) || [];
+      let table = document.getElementById("scheduleList");
+      if (!table) return;
+
+      table.innerHTML = "";
+
+      if (schedules.length === 0) {
+          table.innerHTML = `
+              <tr>
+                  <td colspan="4">Chưa có lịch chiếu</td>
+              </tr>
+          `;
+          return;
+      }
+
+      schedules.forEach(s => {
+          table.innerHTML += `
+              <tr>
+                  <td>${s.movie}</td>
+                  <td>${s.date}</td>
+                  <td>${s.time}</td>
+                  <td>${s.room}</td>
+              </tr>
+          `;
+      });
+  }
+
+  document.addEventListener("DOMContentLoaded", loadSchedules);
+</script>
+
+</body>
+</html>

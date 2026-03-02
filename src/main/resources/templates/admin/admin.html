@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Phuong Cinema - Admin</title>
+    <link rel="stylesheet" href="../../css/style-admin.css">
+</head>
+
+<body>
+
+<header>
+    <h1>🎬 PHUONG CINEMA - ADMIN</h1>
+    <nav>
+        <ul>
+            <li><a href="/admin" class="active">Trang chủ</a></li>
+            <li><a href="/admin/manager">Quản lý phim</a></li>
+            <li><a href="/admin/schedule">Quản lý lịch chiếu</a></li>
+            <li><a href="/login">Đăng xuất</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="hero">
+    <div class="hero-content">
+        <h2>Trang Quản Trị</h2>
+        <p>Chào mừng Admin Phương 👑</p>
+        <a href="/admin/manager" class="admin-btn">
+            <button>QUẢN LÝ PHIM</button>
+        </a>
+    </div>
+</section>
+
+<main>
+
+    <h2 class="section-title">Tổng Quan Hệ Thống</h2>
+
+    <div class="admin-dashboard">
+
+        <div class="admin-card">
+            <h3>🎬 Tổng số phim</h3>
+            <p id="totalMovies">0 phim</p>
+        </div>
+
+        <div class="admin-card">
+            <h3>📅 Tổng lịch chiếu</h3>
+            <p id="totalSchedules">0 suất</p>
+        </div>
+
+        <div class="admin-card">
+            <h3>👥 Người dùng</h3>
+            <p>150 tài khoản</p>
+        </div>
+
+    </div>
+
+</main>
+
+<script>
+    // Lấy tổng số phim từ database
+fetch("/api/movies")
+.then(res => res.json())
+.then(data => {
+    document.getElementById("totalMovies").innerText = data.length + " phim";
+})
+.catch(err => console.error("Lỗi load phim:", err));
+
+
+// Nếu có API schedule thì làm tương tự
+fetch("/api/schedules")
+.then(res => res.json())
+.then(data => {
+    document.getElementById("totalSchedules").innerText = data.length + " suất";
+})
+.catch(err => console.error("Lỗi load lịch chiếu:", err));
+</script>
+
+</body>
+
+</html>

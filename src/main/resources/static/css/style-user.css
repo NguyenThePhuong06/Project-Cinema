@@ -1,0 +1,273 @@
+:root {
+    --main-color: #ff0000;
+    --dark-bg: #111;
+    --card-bg: #1a1a1a;
+    --text-light: #ccc;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* ===== FIX FOOTER LUÔN Ở CUỐI ===== */
+html, body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at top, #1a1a1a, #000);
+    color: white;
+}
+
+main {
+    flex: 1;
+}
+
+/* ================= HEADER ================= */
+
+header {
+    background: rgba(0,0,0,0.9);
+    padding: 15px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+header h1 {
+    color: var(--main-color);
+    text-shadow: 0 0 15px var(--main-color);
+}
+
+/* ================= MENU ================= */
+
+nav ul {
+    display: flex;
+    gap: 30px;
+    list-style: none;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    position: relative;
+    transition: 0.3s;
+}
+
+nav a:hover,
+nav a.active {
+    color: var(--main-color);
+}
+
+nav a::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    width: 0%;
+    height: 2px;
+    background: var(--main-color);
+    transition: 0.3s;
+}
+
+nav a:hover::after,
+nav a.active::after {
+    width: 100%;
+}
+
+/* ================= HERO ================= */
+
+.hero {
+    height: 60vh;
+    background: url("https://picsum.photos/1600/900?5") center/cover no-repeat;
+    display: flex;
+    align-items: center;
+    padding-left: 80px;
+    position: relative;
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.hero h2 {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.hero button {
+    padding: 12px 25px;
+    background: var(--main-color);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.hero button:hover {
+    background: #ff3366;
+}
+
+/* ================= SECTION ================= */
+
+.section-title {
+    margin: 50px 70px 20px;
+    font-size: 28px;
+    text-shadow: 0 0 10px var(--main-color);
+}
+
+/* ================= SLIDER ================= */
+
+.slider-container {
+    position: relative;
+    padding: 0 70px;
+    margin-bottom: 50px;
+}
+
+.movie-slider {
+    display: flex;
+    gap: 25px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 20px 0;
+}
+
+.movie-slider::-webkit-scrollbar {
+    display: none;
+}
+
+/* ================= MOVIE CARD ================= */
+
+.movie-card {
+    min-width: 240px;
+    background: var(--dark-bg);
+    border-radius: 15px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: 0.3s;
+    text-align: center;
+    padding-bottom: 15px;
+}
+
+.movie-card img {
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+}
+
+.movie-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 0 20px var(--main-color);
+}
+
+.movie-card h3 {
+    margin: 10px 0 5px;
+}
+
+.movie-card p {
+    color: var(--text-light);
+}
+
+.movie-card span {
+    color: gold;
+    font-weight: bold;
+}
+
+/* ================= SLIDER BUTTON ================= */
+
+.slider-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.8);
+    border: none;
+    color: white;
+    font-size: 26px;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s;
+}
+
+.slider-btn:hover {
+    background: var(--main-color);
+}
+
+.slider-btn.left {
+    left: 0;
+}
+
+.slider-btn.right {
+    right: 0;
+}
+
+/* ================= FOOTER ================= */
+
+.footer {
+    background: linear-gradient(to top, #000, #111);
+    padding: 60px 0 30px;
+    border-top: 2px solid var(--main-color);
+    margin-top: 80px;
+}
+
+.footer-container {
+    width: 85%;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 40px;
+}
+
+.footer-col h3,
+.footer-col h4 {
+    margin-bottom: 15px;
+    color: var(--main-color);
+}
+
+.footer-col p,
+.contact-list li {
+    color: #ccc;
+    margin: 8px 0;
+    transition: 0.3s;
+}
+
+.footer-col p:hover,
+.contact-list li:hover {
+    color: #fff;
+}
+
+.contact-list {
+    list-style: none;
+    padding: 0;
+}
+
+.footer-bottom {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 15px;
+    border-top: 1px solid #333;
+    font-size: 14px;
+    color: #aaa;
+}

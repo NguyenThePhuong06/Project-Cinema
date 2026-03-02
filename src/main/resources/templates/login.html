@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập - Phuong Cinema</title>
+    <link rel="stylesheet" href="../css/style-login.css">
+</head>
+<body>
+
+<div class="login-container">
+    <h2>🎬 PHUONG CINEMA</h2>
+    <p class="sub-title">Đăng nhập hệ thống</p>
+
+    <form id="loginForm">
+        <div class="form-group">
+            <label>Tên đăng nhập</label>
+            <input type="text" name="username" required>
+        </div>
+
+        <div class="form-group">
+            <label>Mật khẩu</label>
+            <input type="password" name="password" required>
+        </div>
+
+        <button type="submit">Đăng nhập</button>
+
+        <p class="register-link">
+            Chưa có tài khoản? <a href="/register">Đăng ký</a>
+        </p>
+    </form>
+</div>
+<script>
+    document.getElementById("loginForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const username = document.querySelector("input[name='username']").value;
+        const password = document.querySelector("input[name='password']").value;
+
+        fetch("/api/auth/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => { throw new Error(text); });
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            // ✅ LƯU VÀO LOCALSTORAGE
+            localStorage.setItem("fullName", data.fullName);
+            localStorage.setItem("username", data.username);
+            localStorage.setItem("email", data.email);
+            localStorage.setItem("phone", data.phone);
+            localStorage.setItem("role", data.role);
+
+            // ✅ CHUYỂN TRANG
+            if (data.role === "ADMIN") {
+                window.location.href = "/admin";
+            } else {
+                window.location.href = "/user";
+            }
+        })
+        .catch(error => {
+            alert(error.message);
+        });
+    });
+</script>
+
+</body>
+</html>

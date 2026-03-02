@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý lịch chiếu</title>
+    <link rel="stylesheet" href="../../css/style-admin.css">
+</head>
+
+<body>
+
+<header>
+    <h1>🎬 QUẢN LÝ LỊCH CHIẾU</h1>
+    <nav>
+        <ul>
+            <li><a href="/admin">Trang chủ</a></li>
+            <li><a href="/admin/manager">Quản lý phim</a></li>
+            <li><a href="/admin/schedule" class="active">Quản lý lịch chiếu</a></li>
+            <li><a href="/login">Đăng xuất</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main>
+
+    <button class="add-btn" onclick="openForm()">+ Thêm lịch chiếu</button>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Phim</th>
+            <th>Ngày</th>
+            <th>Giờ</th>
+            <th>Phòng</th>
+            <th>Hành động</th>
+        </tr>
+        </thead>
+        <tbody id="scheduleTable"></tbody>
+    </table>
+
+    <!-- FORM POPUP -->
+    <div id="formModal" class="modal">
+        <div class="modal-content">
+            <h3>Thêm lịch chiếu</h3>
+            <select id="movie"></select>
+            <input type="date" id="date" placeholder="dd/mm/yyyy">
+            <input type="time" id="time">
+            <input id="room" placeholder="Phòng">
+            <button onclick="saveSchedule()">Lưu</button>
+            <button onclick="closeForm()">Hủy</button>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    let movies = [];
+    let movieSelect = document.getElementById("movie");
+
+    // ===== Load danh sách phim =====
+function loadMovies() {
+
+fetch("/api/movies")
+    .then(res => res.json())
+    .then(data => {
+
+        movies = data; // 🔥 lưu lại danh sách phim
+        movieSelect.innerHTML = "";
+
+        data.forEach(movie => {
+            movieSelect.innerHTML += `
+                <option value="${movie.id}">
+                    ${movie.name}
+                </option>
+            `;
+        });
+
+    });
+}
+
+function saveSchedule() {
+
+let movieId = movieSelect.value;
+let date = document.getElementById("date").value;
+let time = document.getElementById("time").value;
+let room = document.getElementById("room").value;
+
+if (!movieId || !date || !time || !room) {
+    alert("Vui lòng nhập đầy đủ thông tin!");
+    return;
+}
+
+fetch("/api/schedules/add", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        movieId: movieId,
+        date: date,
+        time: time,
+        room: room
+    })
+})
+.then(res => res.text())
+.then(msg => {
+    alert(msg);
+    loadSchedules();
+    closeForm();
+});
+}
+
+function loadSchedules() {
+
+fetch("/api/schedules")
+    .then(res => res.json())
+    .then(data => {
+
+        let table = document.getElementById("scheduleTable");
+        table.innerHTML = "";
+
+        data.forEach(s => {
+
+                // 🔥 tìm tên phim theo id
+                let movie = movies.find(m => m.id == s.movieId);
+                let movieName = movie ? movie.name : "Không rõ";
+
+                table.innerHTML += `
+                    <tr>
+                        <td>${movieName}</td>
+                        <td>${s.date}</td>
+                        <td>${s.time}</td>
+                        <td>${s.room}</td>
+                        <td>
+                            <button onclick="deleteSchedule(${s.id})">
+                                Xóa
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+
+    });
+}
+
+    function clearForm() {
+        document.getElementById("date").value = "";
+        document.getElementById("time").value = "";
+        document.getElementById("room").value = "";
+    }
+
+    function deleteSchedule(id) {
+
+fetch("/api/schedules/delete/" + id, {
+    method: "DELETE"
+})
+.then(res => res.text())
+.then(msg => {
+    alert(msg);
+    loadSchedules();
+});
+}
+
+function openForm() {
+    document.getElementById("formModal").style.display = "flex";
+}
+
+function closeForm() {
+    document.getElementById("formModal").style.display = "none";
+}
+
+
+loadMovies();
+loadSchedules();
+</script>
+
+</body>
+
+</html>

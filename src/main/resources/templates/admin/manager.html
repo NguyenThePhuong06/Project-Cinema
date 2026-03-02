@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý phim</title>
+  <link rel="stylesheet" href="../../css/style-admin.css">
+</head>
+
+<body>
+
+<header>
+  <h1>🎬 ADMIN PANEL</h1>
+  <nav>
+    <ul>
+      <li><a href="/admin">Trang chủ</a></li>
+      <li><a href="/admin/manager" class="active">Quản lý phim</a></li>
+      <li><a href="/admin/schedule">Quản lý lịch chiếu</a></li>
+      <li><a href="/login">Đăng xuất</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h2 class="section-title">Danh sách phim</h2>
+
+  <button class="add-btn" onclick="openForm()">+ Thêm phim</button>
+
+  <table>
+    <thead>
+    <tr>
+      <th>Tên phim</th>
+      <th>Thể loại</th>
+      <th>Thời lượng (phút)</th>
+      <th>Giới thiệu</th>
+      <th>Đánh giá</th>
+      <th>Hành động</th>
+      <th>Trạng thái</th>
+    </tr>
+    </thead>
+    <tbody id="movieTable"></tbody>
+  </table>
+
+  <!-- FORM POPUP -->
+  <div id="movieForm" class="modal">
+    <div class="modal-content">
+      <h3>Thêm phim</h3>
+      <input type="text" id="name" placeholder="Tên phim">
+      <input type="text" id="genre" placeholder="Thể loại">
+      <input type="number" id="duration" placeholder="Thời lượng (phút)">
+      <textarea id="description" placeholder="Giới thiệu phim"></textarea>
+      <input type="number" id="rating" placeholder="Đánh giá">
+      <select id="status">
+        <option value="NOW_SHOWING">Đang chiếu</option>
+        <option value="COMING_SOON">Sắp chiếu</option>
+      </select>
+      <button onclick="saveMovie()">Lưu</button>
+      <button onclick="closeForm()">Hủy</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function loadMovies() {
+      fetch("/api/movies")
+          .then(res => res.json())
+          .then(data => {
+              let table = document.getElementById("movieTable");
+              table.innerHTML = "";
+
+              data.forEach(movie => {
+
+                  let statusText = movie.status === "NOW_SHOWING"
+                      ? "Đang chiếu"
+                      : "Sắp chiếu";
+
+                  table.innerHTML += `
+                  <tr>
+                      <td>${movie.name}</td>
+                      <td>${movie.genre}</td>
+                      <td>${movie.duration} phút</td>
+                      <td>${movie.description}</td>
+                      <td>${movie.rating}</td>
+                      <td>${statusText}</td>
+                      <td>
+                          <button onclick="deleteMovie(${movie.id})">Xóa</button>
+                      </td>
+                  </tr>
+                  `;
+              });
+          });
+  }
+
+  function openForm() {
+      document.getElementById("movieForm").style.display = "flex";
+  }
+
+  function closeForm() {
+      document.getElementById("movieForm").style.display = "none";
+  }
+
+  function saveMovie() {
+      let name = document.getElementById("name").value;
+      let genre = document.getElementById("genre").value;
+      let duration = document.getElementById("duration").value;
+      let description = document.getElementById("description").value;
+      let rating = document.getElementById("rating").value;
+      let status = document.getElementById("status").value;
+
+      fetch("/api/movies", {
+          method: "POST",
+          headers: {
+              "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+              name: name,
+              genre: genre,
+              duration: duration,
+              description: description,
+              rating: rating,
+              status: status
+          })
+      })
+      .then(res => res.text())
+      .then(data => {
+          alert(data);
+          closeForm();
+          loadMovies();
+      });
+  }
+
+  function deleteMovie(id) {
+      fetch("/api/movies/" + id, {
+          method: "DELETE"
+      })
+      .then(res => res.text())
+      .then(data => {
+          alert(data);
+          loadMovies();
+      });
+  }
+
+  loadMovies();
+</script>
+
+</body>
+
+</html>

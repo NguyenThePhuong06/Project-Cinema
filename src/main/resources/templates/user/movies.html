@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chi tiết phim - Phuong Cinema</title>
+  <link rel="stylesheet" href="../../css/style-movies.css">
+</head>
+<body>
+
+<header>
+  <a href="/user" class="logo-link">
+    <h1>🎬 PHUONG CINEMA</h1>
+  </a>
+  <nav>
+    <ul>
+      <li><a href="/user">Trang chủ</a></li>
+      <li><a href="/user/movie">Danh sách phim</a></li>
+      <li><a href="/user/schedule">Lịch chiếu</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="movie-container">
+
+  <!-- POSTER -->
+  <div class="movie-poster" id="posterContainer">
+    <div class="no-poster-detail">🎬</div>
+  </div>
+
+  <!-- THÔNG TIN -->
+  <div class="movie-info">
+    <h2 id="movieName"></h2>
+    <p class="genre">Thể loại: <span id="movieGenre"></span></p>
+    <p>Đánh giá: <span id="movieRating"></span></p>
+    <p>Thời lượng: <span id="movieDuration"></span> phút</p>
+
+    <h3>Nội dung phim</h3>
+    <p id="movieDescription"></p>
+
+    <select id="movieDate">
+      <option value="">-- Chọn ngày --</option>
+    </select>
+
+    <button onclick="bookTicket()">🎟 Đặt vé ngay</button>
+  </div>
+
+</div>
+
+<footer>
+  <p>© 2026 Phuong Cinema | All Rights Reserved</p>
+</footer>
+
+<script>
+  function getParam(key) {
+    return new URLSearchParams(window.location.search).get(key) || "";
+  }
+
+  function loadMovieDetail() {
+    const id = getParam("id");
+    if (!id) {
+      window.location.href = "/user";
+      return;
+    }
+
+    // Load lịch chiếu
+    loadAvailableDates(id);
+
+    // Load thông tin phim
+    fetch("/api/movies/" + id)
+      .then(res => {
+        if (!res.ok) throw new Error("Not found");
+        return res.json();
+      })
+      .then(movie => {
+        document.getElementById("movieName").innerText = movie.name;
+        document.getElementById("movieGenre").innerText = movie.genre;
+        document.getElementById("movieRating").innerText = "⭐ " + movie.rating;
+        document.getElementById("movieDuration").innerText = movie.duration;
+        document.getElementById("movieDescription").innerText = movie.description;
+
+        // Load poster thật
+        const posterContainer = document.getElementById("posterContainer");
+        if (movie.posterUrl) {
+          const img = document.createElement("img");
+          img.src = movie.posterUrl;
+          img.alt = movie.name;
+          posterContainer.innerHTML = "";
+          posterContainer.appendChild(img);
+        }
+      })
+      .catch(() => {
+        window.location.href = "/user";
+      });
+  }
+
+  function loadAvailableDates(movieId) {
+    const preDate = getParam("date"); // ngày được truyền từ lịch chiếu
+
+    fetch("/api/schedules/movie/" + movieId)
+      .then(res => res.json())
+      .then(schedules => {
+        const select = document.getElementById("movieDate");
+        select.innerHTML = '<option value="">-- Chọn ngày --</option>';
+
+        if (!schedules || schedules.length === 0) {
+          select.innerHTML = '<option value="">Chưa có lịch chiếu</option>';
+          return;
+        }
+
+        const uniqueDates = [...new Set(schedules.map(s => s.date))];
+        uniqueDates.forEach(date => {
+          const opt = document.createElement("option");
+          opt.value = date;
+          opt.textContent = date;
+          // Tự chọn ngày được truyền từ trang lịch chiếu
+          if (preDate && date === preDate) opt.selected = true;
+          select.appendChild(opt);
+        });
+      })
+      .catch(err => {
+        console.error("Lỗi load lịch chiếu:", err);
+        const select = document.getElementById("movieDate");
+        if (select) select.innerHTML = '<option value="">Chưa có lịch chiếu</option>';
+      });
+  }
+
+  function bookTicket() {
+    const id = getParam("id");
+    const date = document.getElementById("movieDate").value;
+    if (!date) {
+      alert("Vui lòng chọn ngày xem!");
+      return;
+    }
+    window.location.href = "/user/booking?movieId=" + id + "&date=" + date;
+  }
+
+  document.addEventListener("DOMContentLoaded", loadMovieDetail);
+</script>
+
+</body>
+</html>

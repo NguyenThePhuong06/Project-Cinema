@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Phuong Cinema - Tài khoản</title>
+  <link rel="stylesheet" href="../../css/style-acc.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <header class="main-header">
+    <div class="logo">
+      🎬 <span>PHUONG CINEMA</span>
+    </div>
+
+    <nav>
+      <ul>
+        <li><a href="/user">Trang chủ</a></li>
+        <li><a href="/user/movie">Danh sách phim</a></li>
+        <li><a href="/user/schedule">Lịch chiếu</a></li>
+        <li><a href="/user/account" class="active">Tài khoản</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <h2 class="page-title">🎬 Tài khoản của tôi</h2>
+
+  <div class="card profile-card">
+    <div class="info">
+      <h3 id="fullName"></h3>
+      <p>Email: <span id="email"></span></p>
+      <p>Số điện thoại: <span id="phone"></span></p>
+      <p>Vai trò: <span id="role"></span></p>
+
+      <button onclick="logout()">Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="card booking-history">
+    <h3>🎟 Lịch sử đặt vé</h3>
+    <table>
+      <thead>
+      <tr>
+        <th>Phim</th>
+        <th>Ngày</th>
+        <th>Giờ</th>
+        <th>Ghế</th>
+        <th>Thanh toán</th>
+      </tr>
+      </thead>
+      <tbody id="bookingTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+
+  // ===== LOAD USER INFO =====
+  function loadUser() {
+
+      let fullName = localStorage.getItem("fullName");
+      let email = localStorage.getItem("email");
+      let phone = localStorage.getItem("phone");
+      let role = localStorage.getItem("role");
+
+      if (!fullName) {
+          window.location.href = "/login";
+          return;
+      }
+
+      document.getElementById("fullName").innerText = fullName;
+      document.getElementById("email").innerText = email || "Chưa cập nhật";
+      document.getElementById("phone").innerText = phone || "Chưa cập nhật";
+      document.getElementById("role").innerText = role;
+  }
+
+  // ===== LOAD BOOKING HISTORY =====
+  async function loadBookingHistory() {
+
+      let username = localStorage.getItem("username");
+
+      if (!username) {
+          document.getElementById("bookingTable").innerHTML = `
+              <tr>
+                  <td colspan="5">Không tìm thấy người dùng</td>
+              </tr>
+          `;
+          return;
+      }
+
+      try {
+
+          let movieRes = await fetch("/api/movies");
+          let movies = await movieRes.json();
+
+          let bookingRes = await fetch("/api/bookings/user/" + username);
+          let bookings = await bookingRes.json();
+
+          let table = document.getElementById("bookingTable");
+          table.innerHTML = "";
+
+          if (!bookings || bookings.length === 0) {
+              table.innerHTML = `
+                  <tr>
+                      <td colspan="5">Chưa có lịch sử đặt vé</td>
+                  </tr>
+              `;
+              return;
+          }
+
+          bookings.forEach(b => {
+
+              let movie = movies.find(m => m.id == b.movieId);
+              let movieName = movie ? movie.name : "Không tìm thấy phim";
+
+              let paymentColumn = "";
+
+              if (b.status === "PAID") {
+                  paymentColumn = `<span style="color:green;font-weight:bold;">✅ Đã thanh toán</span>`;
+              } else {
+                  paymentColumn = `
+                      <a href="/user/payment?bookingId=${b.id}" class="pay-btn">
+                          Thanh toán
+                      </a>
+                  `;
+              }
+
+              table.innerHTML += `
+                  <tr>
+                      <td>${movieName}</td>
+                      <td>${b.date}</td>
+                      <td>${b.time}</td>
+                      <td>${b.seat}</td>
+                      <td>${paymentColumn}</td>
+                  </tr>
+              `;
+          });
+
+      } catch (err) {
+          console.error("Lỗi load lịch sử:", err);
+      }
+  }
+
+  // ===== LOGOUT =====
+  function logout() {
+      localStorage.clear();
+      window.location.href = "/login";
+  }
+
+  loadUser();
+  loadBookingHistory();
+
+</script>
+
+</body>
+</html>

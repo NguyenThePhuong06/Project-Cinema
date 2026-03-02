@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Đặt vé | PHUONG CINEMA</title>
+  <link rel="stylesheet" href="../../css/style-book.css">
+</head>
+<body>
+
+<header>
+  <a href="/user" class="logo-link"><h1>🎬 PHUONG CINEMA</h1></a>
+  <nav>
+    <ul>
+      <li><a href="/user">Trang chủ</a></li>
+      <li><a href="/user/movie">Danh sách phim</a></li>
+      <li><a href="/user/schedule">Lịch chiếu</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="booking-container">
+
+  <!-- SƠ ĐỒ GHẾ -->
+  <div class="seat-section">
+    <h3>🎬 Chọn ghế ngồi</h3>
+    <div class="screen">MÀN HÌNH</div>
+    <div class="seat-grid" id="seatGrid">
+      <p style="color:#555;text-align:center;">Vui lòng chọn giờ chiếu...</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-box av"></div>
+        Còn trống
+      </div>
+      <div class="legend-item">
+        <div class="legend-box sel"></div>
+        Đang chọn
+      </div>
+      <div class="legend-item">
+        <div class="legend-box bk"></div>
+        Đã đặt
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div class="booking-form">
+    <h2>Đặt vé xem phim</h2>
+
+    <label>Phim</label>
+    <select id="movieSelect"></select>
+
+    <label>Giờ chiếu</label>
+    <select id="time" onchange="onTimeChange()"></select>
+
+    <label>Ghế đã chọn</label>
+    <div id="selectedSeatDisplay">Chưa chọn ghế</div>
+    <input type="hidden" id="seat">
+
+    <label>Họ tên</label>
+    <input type="text" id="name" placeholder="Nhập họ tên">
+
+    <label>Số điện thoại</label>
+    <input type="text" id="phoneInput" placeholder="Nhập số điện thoại">
+
+    <button onclick="bookTicket()">ĐẶT VÉ NGAY</button>
+  </div>
+
+</main>
+
+<script>
+  const ROWS = ['A','B','C','D','E'];
+  const COLS = [1,2,3,4,5,6,7,8];
+
+  let schedules = [];
+  let movies = [];
+  let selectedDate = null;
+  let selectedSeat = null;
+  let bookedSeats = [];
+
+  const movieSelect = document.getElementById("movieSelect");
+  const timeSelect = document.getElementById("time");
+
+  function getParams() {
+    const p = new URLSearchParams(window.location.search);
+    return { movieId: p.get("movieId"), date: p.get("date") };
+  }
+
+  async function loadData() {
+    const params = getParams();
+    selectedDate = params.date;
+
+    const [movieRes, scheduleRes] = await Promise.all([
+      fetch("/api/movies"),
+      fetch("/api/schedules")
+    ]);
+    movies = await movieRes.json();
+    schedules = await scheduleRes.json();
+
+    movieSelect.innerHTML = "";
+    movies.forEach(m => {
+      movieSelect.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+    });
+
+    if (params.movieId) {
+      movieSelect.value = params.movieId;
+      movieSelect.disabled = true;
+    }
+
+    updateTime();
+  }
+
+  movieSelect.addEventListener("change", updateTime);
+
+  function updateTime() {
+    const mid = movieSelect.value;
+    timeSelect.innerHTML = "";
+
+    const filtered = schedules.filter(s => s.movieId == mid && s.date == selectedDate);
+
+    if (filtered.length === 0) {
+      timeSelect.innerHTML = "<option value=''>Không có suất chiếu</option>";
+      renderSeats([]);
+    } else {
+      filtered.forEach(s => {
+        timeSelect.innerHTML += `<option value="${s.time}">${s.time}</option>`;
+      });
+      onTimeChange();
+    }
+  }
+
+  async function onTimeChange() {
+    const movieId = movieSelect.value;
+    const time = timeSelect.value;
+    if (!movieId || !time || !selectedDate) return;
+
+    try {
+      const res = await fetch(`/api/bookings/booked-seats?movieId=${movieId}&date=${selectedDate}&time=${encodeURIComponent(time)}`);
+      bookedSeats = await res.json();
+    } catch(e) {
+      bookedSeats = [];
+    }
+
+    // Reset ghế khi đổi giờ
+    selectedSeat = null;
+    document.getElementById("seat").value = "";
+    document.getElementById("selectedSeatDisplay").textContent = "Chưa chọn ghế";
+    renderSeats(bookedSeats);
+  }
+
+  function renderSeats(booked) {
+    const grid = document.getElementById("seatGrid");
+    grid.innerHTML = "";
+
+    ROWS.forEach(row => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "seat-row";
+
+      const label = document.createElement("div");
+      label.className = "row-label";
+      label.textContent = row;
+      rowEl.appendChild(label);
+
+      COLS.forEach((col, idx) => {
+        if (idx === 4) {
+          const aisle = document.createElement("div");
+          aisle.className = "aisle";
+          rowEl.appendChild(aisle);
+        }
+
+        const seatId = row + col;
+        const isBooked = booked.includes(seatId);
+        const isSelected = seatId === selectedSeat;
+
+        const btn = document.createElement("button");
+        btn.className = "seat" + (isBooked ? " booked" : "") + (isSelected ? " selected" : "");
+        btn.textContent = seatId;
+        btn.title = isBooked ? "Ghế đã được đặt" : "Chọn ghế " + seatId;
+        btn.disabled = isBooked;
+
+        if (!isBooked) btn.onclick = () => selectSeat(seatId);
+
+        rowEl.appendChild(btn);
+      });
+
+      grid.appendChild(rowEl);
+    });
+  }
+
+  function selectSeat(seatId) {
+    selectedSeat = seatId;
+    document.getElementById("seat").value = seatId;
+    document.getElementById("selectedSeatDisplay").textContent = "Ghế " + seatId;
+    renderSeats(bookedSeats);
+  }
+
+  function bookTicket() {
+    const username = localStorage.getItem("username");
+    if (!username) {
+      alert("Bạn chưa đăng nhập!");
+      window.location.href = "/login";
+      return;
+    }
+
+    const seat = document.getElementById("seat").value;
+    const name = document.getElementById("name").value;
+    const phone = document.getElementById("phoneInput").value;
+    const time = timeSelect.value;
+
+    if (!seat)  { alert("Vui lòng chọn ghế!"); return; }
+    if (!name)  { alert("Vui lòng nhập họ tên!"); return; }
+    if (!phone) { alert("Vui lòng nhập số điện thoại!"); return; }
+    if (!time || time === "") { alert("Không có suất chiếu!"); return; }
+
+    fetch("/api/bookings/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        movieId: movieSelect.value,
+        date: selectedDate,
+        time: time,
+        seat: seat,
+        name: name,
+        phone: phone,
+        username: username
+      })
+    })
+    .then(res => res.json())
+    .then(() => {
+      alert("Đặt vé thành công!");
+      window.location.href = "/user/account";
+    })
+    .catch(() => alert("Có lỗi xảy ra khi đặt vé!"));
+  }
+
+  loadData();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thanh toán - Phuong Cinema</title>
+  <link rel="stylesheet" href="../../css/style-payment.css">
+</head>
+<body>
+
+<header>
+  <h1>🎬 PHUONG CINEMA</h1>
+  <nav>
+    <ul>
+      <li><a href="/user">Trang chủ</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="payment-container">
+
+    <h2>🎟️ Thanh toán vé</h2>
+
+    <div class="info-box">
+      <p><strong>Mã đặt vé:</strong> <span id="displayBookingId">---</span></p>
+      <p><strong>Trạng thái:</strong> <span class="status-pending">Chờ thanh toán</span></p>
+    </div>
+
+    <label for="bookingId">Booking ID</label>
+    <input type="number" id="bookingId" readonly>
+
+    <label for="method">Phương thức thanh toán</label>
+    <select id="method" onchange="toggleQR()">
+      <option value="BANK">🏦 Chuyển khoản</option>
+      <option value="BANK">🏦 Ngân Hàng</option>
+      <option value="MOMO">📱 Momo</option>
+    </select>
+
+    <!-- ================= QR CODE SECTION ================= -->
+    <div id="qrSection" style="display:none; margin-top:20px; text-align:center;">
+      <p style="margin-bottom:10px;">Quét mã QR để thanh toán</p>
+      <img id="qrImage"
+           src=""
+           alt="QR Code"
+           style="width:180px; background:#fff; padding:10px; border-radius:10px;">
+      <p style="margin-top:10px;">
+        <a id="qrLink" href="#" target="_blank" style="color:#e50914; text-decoration:none;">
+          Mở link thanh toán
+        </a>
+      </p>
+    </div>
+    <!-- =================================================== -->
+
+    <div class="total-box">
+      Tổng thanh toán: <span id="totalAmount">120.000đ</span>
+    </div>
+
+    <button onclick="pay()">Thanh toán ngay</button>
+
+    <p id="result"></p>
+
+  </div>
+</main>
+
+<footer>
+  © 2026 Phuong Cinema. All rights reserved.
+</footer>
+
+<script>
+  window.onload = function() {
+      const params = new URLSearchParams(window.location.search);
+      const bookingId = params.get("bookingId");
+
+      if (bookingId) {
+          document.getElementById("bookingId").value = bookingId;
+          document.getElementById("displayBookingId").innerText = bookingId;
+      }
+  };
+
+function toggleQR() {
+
+    const method = document.getElementById("method").value;
+    const qrSection = document.getElementById("qrSection");
+    const qrImage = document.getElementById("qrImage");
+    const qrLink = document.getElementById("qrLink");
+    const bookingId = document.getElementById("bookingId").value;
+
+    if (!bookingId) {
+        qrSection.style.display = "none";
+        return;
+    }
+
+    let paymentLink = "";
+
+    // ===== BANK QR =====
+    if (method === "BANK") {
+
+        // Link chuyển khoản mẫu (bạn thay số tài khoản thật)
+        paymentLink =
+            "../css/image/qrcode.jpg"
+
+
+        qrLink.innerText = "Mở app ngân hàng để thanh toán";
+
+    }
+
+    // ===== MOMO QR =====
+    else if (method === "MOMO") {
+
+        paymentLink =
+            "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=MOMO_BOOKING_"
+            + bookingId;
+
+        qrLink.innerText = "Mở Momo để thanh toán";
+    }
+
+    if (paymentLink) {
+
+        qrImage.src = paymentLink;
+        qrLink.href = paymentLink;
+        qrSection.style.display = "block";
+
+    } else {
+        qrSection.style.display = "none";
+    }
+}
+
+  function pay() {
+    const bookingId = document.getElementById("bookingId").value;
+    const method = document.getElementById("method").value;
+
+    if (!bookingId) {
+        document.getElementById("result").innerText = "Không tìm thấy Booking ID";
+        return;
+    }
+
+    fetch("http://localhost:8080/api/payments", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            method: method,
+            bookingId: parseInt(bookingId)
+        })
+    })
+    .then(response => response.json())   // dùng json
+    .then(data => {
+
+        if (data.status === "SUCCESS") {
+
+            document.getElementById("result").innerText =
+                "🎉 Thanh toán thành công!";
+
+            document.querySelector(".status-pending").innerText =
+                "Đã thanh toán";
+
+            setTimeout(() => {
+                window.location.href = "/user/account";
+            }, 1500);
+
+        } else {
+            document.getElementById("result").innerText =
+                "Thanh toán thất bại!";
+        }
+
+    })
+    .catch(error => {
+        console.error(error);
+        document.getElementById("result").innerText =
+            "Có lỗi xảy ra";
+    });
+}
+</script>
+
+</body>
+</html>

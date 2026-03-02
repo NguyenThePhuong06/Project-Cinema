@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng ký - Phuong Cinema</title>
+    <link rel="stylesheet" href="../css/style-register.css">
+</head>
+<body>
+
+<div class="register-container">
+    <h2>🎬 PHUONG CINEMA</h2>
+    <p class="sub-title">Tạo tài khoản mới</p>
+
+    <form id="registerForm">
+
+        <div class="form-group">
+            <label>Họ và tên</label>
+            <input type="text" id="fullname" required>
+        </div>
+
+        <div class="form-group">
+            <label>Tên đăng nhập</label>
+            <input type="text" id="username" required>
+        </div>
+
+        <div class="form-group">
+            <label>Số điện thoại</label>
+            <input type="text" id="phone">
+        </div>
+
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="email" required>
+        </div>
+
+        <div class="form-group">
+            <label>Mật khẩu</label>
+            <input type="password" id="password" required>
+        </div>
+
+        <div class="form-group">
+            <label>Xác nhận mật khẩu</label>
+            <input type="password" id="confirmPassword" required>
+        </div>
+
+        <button type="submit">Đăng ký</button>
+
+        <p class="login-link">
+            Đã có tài khoản? <a href="/login">Đăng nhập</a>
+        </p>
+
+    </form>
+</div>
+
+<script>
+    document.getElementById("registerForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+            alert("Mật khẩu không khớp!");
+            return;
+        }
+
+        const data = {
+            fullName: document.getElementById("fullname").value,
+            username: document.getElementById("username").value,
+            email: document.getElementById("email").value,
+            password: password,
+            phone: document.getElementById("phone").value
+        };
+
+        try {
+            const response = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+
+            const text = await response.text();
+
+            if (!response.ok) {
+                alert("Lỗi: " + text);
+                return;
+            }
+
+            alert("Đăng ký thành công!");
+            window.location.href = "/login";
+
+        } catch (error) {
+            alert("Lỗi kết nối server!");
+            console.error(error);
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Lịch chiếu - Phuong Cinema</title>
+  <link rel="stylesheet" href="../../css/style-schedule.css">
+</head>
+
+<body>
+
+<header>
+  <a href="/user" style="text-decoration:none;">
+    <h1>🎬 PHUONG CINEMA</h1>
+  </a>
+  <nav>
+    <ul>
+      <li><a href="/user">Trang chủ</a></li>
+      <li><a href="/user/movie">Danh sách phim</a></li>
+      <li><a href="/user/schedule" class="active">Lịch chiếu</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+
+  <h2 class="section-title">Lịch Chiếu</h2>
+
+  <!-- DATE NAV -->
+  <div class="date-picker-section">
+    <div class="week-label" id="weekLabel"></div>
+    <div class="date-nav">
+      <div class="nav-arrow disabled" id="prevBtn" onclick="changeWeek(-1)">&#8592;</div>
+      <div class="date-tabs" id="dateTabs"></div>
+      <div class="nav-arrow" id="nextBtn" onclick="changeWeek(1)">&#8594;</div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="🔍 Tìm tên phim..." oninput="onSearch()">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="movie-schedule-list" id="scheduleContainer">
+    <div class="empty-state">
+      <div class="icon">📅</div>
+      <p>Đang tải lịch chiếu...</p>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  let allMovies = [];
+  let allSchedules = [];
+  let selectedDate = '';
+  let weekOffset = 0;
+
+  const dayNames = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+  function toDateStr(d) {
+    return d.getFullYear() + '-'
+      + String(d.getMonth() + 1).padStart(2, '0') + '-'
+      + String(d.getDate()).padStart(2, '0');
+  }
+
+  function buildDateTabs() {
+    const tabs = document.getElementById('dateTabs');
+    tabs.innerHTML = '';
+
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayStr = toDateStr(today);
+
+    const base = new Date(today);
+    base.setDate(today.getDate() + weekOffset * 7);
+
+    const weekEnd = new Date(base);
+    weekEnd.setDate(base.getDate() + 6);
+    document.getElementById('weekLabel').textContent =
+      `Tuần: ${base.getDate()}/${base.getMonth()+1} — ${weekEnd.getDate()}/${weekEnd.getMonth()+1}/${weekEnd.getFullYear()}`;
+
+    document.getElementById('prevBtn').classList.toggle('disabled', weekOffset <= 0);
+
+    let firstAvailable = null;
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const dateStr = toDateStr(d);
+      const isPast = d < today;
+      const isToday = dateStr === todayStr;
+      const dayName = isToday ? 'Hôm nay' : dayNames[d.getDay()];
+
+      const tab = document.createElement('div');
+      tab.className = 'date-tab' + (isPast ? ' past' : '');
+      tab.dataset.date = dateStr;
+      tab.innerHTML = `
+        <div class="day-name">${dayName}</div>
+        <div class="day-num">${String(d.getDate()).padStart(2,'0')}</div>
+        <div class="month">Tháng ${d.getMonth()+1}</div>
+      `;
+
+      if (!isPast) {
+        tab.onclick = () => selectDate(dateStr, tab);
+        if (!firstAvailable) firstAvailable = { dateStr, tab };
+      }
+
+      tabs.appendChild(tab);
+    }
+
+    // Giữ nguyên selectedDate nếu nằm trong tuần này
+    const existing = tabs.querySelector(`[data-date="${selectedDate}"]`);
+    if (existing && !existing.classList.contains('past')) {
+      existing.classList.add('active');
+    } else if (firstAvailable) {
+      firstAvailable.tab.classList.add('active');
+      selectedDate = firstAvailable.dateStr;
+    }
+  }
+
+  function changeWeek(dir) {
+    weekOffset += dir;
+    buildDateTabs();
+    renderSchedule();
+  }
+
+  function selectDate(dateStr, tabEl) {
+    document.querySelectorAll('.date-tab').forEach(t => t.classList.remove('active'));
+    tabEl.classList.add('active');
+    selectedDate = dateStr;
+    renderSchedule(); // giữ nguyên keyword search
+  }
+
+  function onSearch() {
+    const val = document.getElementById('searchInput').value;
+    document.getElementById('clearBtn').style.display = val ? 'block' : 'none';
+    renderSchedule();
+  }
+
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('clearBtn').style.display = 'none';
+    renderSchedule();
+  }
+
+  function renderSchedule() {
+    const container = document.getElementById('scheduleContainer');
+    const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    // Lọc theo ngày đang chọn
+    const filtered = allSchedules.filter(s => s.date === selectedDate);
+
+    // Nhóm theo movieId
+    const grouped = {};
+    filtered.forEach(s => {
+      if (!grouped[s.movieId]) grouped[s.movieId] = [];
+      grouped[s.movieId].push(s);
+    });
+
+    // Lọc theo keyword (KHÔNG reset khi đổi ngày)
+    const movieIds = Object.keys(grouped).filter(movieId => {
+      const movie = allMovies.find(m => m.id == movieId);
+      return movie && movie.name.toLowerCase().includes(keyword);
+    });
+
+    if (movieIds.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🎬</div>
+          <p>${keyword
+            ? `Không tìm thấy phim "<b style="color:#ff4444">${keyword}</b>" vào ngày này`
+            : 'Không có lịch chiếu vào ngày này'}</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = '';
+    movieIds.forEach(movieId => {
+      const movie = allMovies.find(m => m.id == movieId);
+      if (!movie) return;
+
+      const schedules = grouped[movieId].sort((a, b) => a.time.localeCompare(b.time));
+
+      const timeSlotsHTML = schedules.map(s => `
+        <div class="time-slot-wrap">
+          <div class="time-slot" onclick="event.stopPropagation(); window.location.href='/user/movies?id=${movieId}&date=${selectedDate}'">${s.time}</div>
+          <div class="room-label">Phòng ${s.room}</div>
+        </div>
+      `).join('');
+
+      const posterHTML = movie.posterUrl
+        ? `<img class="movie-poster-small" src="${movie.posterUrl}" alt="${movie.name}">`
+        : `<div class="movie-poster-placeholder">🎬</div>`;
+
+      const card = document.createElement('div');
+      card.className = 'movie-schedule-card';
+      card.style.cursor = 'pointer';
+      card.onclick = () => window.location.href = `/user/movies?id=${movie.id}&date=${selectedDate}`;
+      card.innerHTML = `
+        ${posterHTML}
+        <div class="movie-info-col">
+          <h3>${movie.name}</h3>
+          <div class="movie-meta">
+            ${movie.genre ? `<span class="meta-tag">🎭 ${movie.genre}</span>` : ''}
+            ${movie.duration ? `<span class="meta-tag">⏱ ${movie.duration} phút</span>` : ''}
+            ${movie.rating ? `<span class="meta-tag">⭐ ${movie.rating}</span>` : ''}
+          </div>
+        </div>
+        <div class="time-slots">${timeSlotsHTML}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  async function init() {
+    const today = new Date(); today.setHours(0,0,0,0);
+    selectedDate = toDateStr(today);
+
+    buildDateTabs();
+
+    try {
+      const [movieRes, scheduleRes] = await Promise.all([
+        fetch('/api/movies'),
+        fetch('/api/schedules')
+      ]);
+      allMovies = await movieRes.json();
+      allSchedules = await scheduleRes.json();
+      renderSchedule();
+    } catch (err) {
+      document.getElementById('scheduleContainer').innerHTML = `
+        <div class="empty-state">
+          <div class="icon">❌</div>
+          <p>Lỗi khi tải lịch chiếu</p>
+        </div>`;
+    }
+  }
+
+  init();
+</script>
+
+</body>
+</html>

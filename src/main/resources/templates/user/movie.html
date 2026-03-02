@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Danh sách phim</title>
+  <link rel="stylesheet" href="../../css/style-movie.css">
+</head>
+
+<body>
+
+<header>
+  <h1>🎬 PHUONG CINEMA</h1>
+  <nav>
+    <ul>
+      <li><a href="/user">Trang chủ</a></li>
+      <li><a href="/user/movie" class="active">Danh sách phim</a></li>
+      <li><a href="/user/schedule">Lịch chiếu</a></li>
+      <li><a href="/user/account">Tài khoản</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+
+  <h2 class="section-title">🎬 Phim đang chiếu</h2>
+  <div class="movie-grid-page" id="nowShowing"></div>
+
+  <h2 class="section-title">🎬 Phim sắp chiếu</h2>
+  <div class="movie-grid-page" id="comingSoon"></div>
+</main>
+
+<script>
+  let nowContainer = document.getElementById("nowShowing");
+let comingContainer = document.getElementById("comingSoon");
+
+fetch("http://localhost:8080/api/movies")
+.then(res => res.json())
+.then(movies => {
+
+  if (movies.length === 0) {
+      nowContainer.innerHTML = "<p>Chưa có phim nào.</p>";
+      comingContainer.innerHTML = "";
+      return;
+  }
+
+  movies.forEach(movie => {
+
+      let card = `
+          <div class="movie-card" onclick="goDetail(${movie.id})">
+              <img src="https://picsum.photos/400/600?random=${Math.random()}">
+              <h3>${movie.name}</h3>
+              <p>${movie.genre}</p>
+              <span>⭐ ${movie.rating}</span>
+          </div>
+      `;
+
+      if (movie.status === "NOW_SHOWING") {
+          nowContainer.innerHTML += card;
+      } else if (movie.status === "COMING_SOON") {
+          comingContainer.innerHTML += card;
+      }
+
+  });
+
+})
+.catch(err => {
+  console.error("Lỗi load phim:", err);
+});
+
+function goDetail(id) {
+localStorage.setItem("selectedMovieId", id);
+window.location.href = "/user/movies?id="+id;
+}
+</script>
+
+</body>
+
+</html>
