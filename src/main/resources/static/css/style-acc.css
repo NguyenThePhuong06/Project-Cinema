@@ -30,18 +30,31 @@ nav ul {
 }
 
 nav a {
+    color: white;
     text-decoration: none;
-    color: #ffffff;
-    font-size: 18px;
+    font-size: 16px;
+    position: relative;
     transition: 0.3s;
 }
 
-nav a:hover {
-    color: white;
+nav a::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 0%;
+    height: 2px;
+    background: #ff0000;
+    transition: 0.3s;
+}
+
+nav a:hover::after,
+nav a.active::after {
+    width: 100%;
 }
 
 nav a.active {
-    border-bottom: 2px solid #ffffff;
+    color: #ff0000;
 }
 
 .page-title {

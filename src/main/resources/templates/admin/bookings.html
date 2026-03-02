@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Phuong Cinema - Danh Sách Đặt Vé</title>
+  <link rel="stylesheet" href="../../css/style-bookings.css">
+</head>
+
+<body>
+
+<header>
+  <h1>🎬 PHUONG CINEMA - ADMIN</h1>
+  <nav>
+    <ul>
+      <li><a href="/admin">Trang chủ</a></li>
+      <li><a href="/admin/manager">Quản lý phim</a></li>
+      <li><a href="/admin/schedule">Quản lý lịch chiếu</a></li>
+      <li><a href="/admin/bookings" class="active">Danh sách đặt vé</a></li>
+      <li><a href="/login">Đăng xuất</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="booking-section">
+
+  <h2 class="section-title">🎟️ Danh Sách Đặt Vé Thành Công</h2>
+
+  <!-- FILTER BOX -->
+  <div class="filter-box">
+    <h2>🔍 Chọn phim và suất chiếu</h2>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label>Chọn phim</label>
+        <select id="movieSelect" onchange="loadSchedules()">
+          <option value="">-- Chọn phim --</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Chọn suất chiếu</label>
+        <select id="scheduleSelect">
+          <option value="">-- Chọn suất chiếu --</option>
+        </select>
+      </div>
+      <button class="btn-search" onclick="searchBookings()">🔍 Xem danh sách</button>
+    </div>
+  </div>
+
+  <!-- RESULT BOX -->
+  <div class="result-box">
+    <div class="result-header">
+      <h3>📋 Danh sách khách hàng đã đặt vé</h3>
+      <span class="result-count" id="countLabel">0 vé</span>
+    </div>
+
+    <div id="tableContainer">
+      <div class="empty-state">
+        <div class="icon">🎬</div>
+        <p>Vui lòng chọn phim và suất chiếu để xem danh sách đặt vé</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let allMovies = [];
+  let allSchedules = [];
+
+  // Load danh sách phim
+  fetch('/api/movies')
+      .then(res => res.json())
+      .then(movies => {
+          allMovies = movies;
+          const select = document.getElementById('movieSelect');
+          movies.forEach(movie => {
+              const opt = document.createElement('option');
+              opt.value = movie.id;
+              opt.textContent = movie.name;
+              select.appendChild(opt);
+          });
+      })
+      .catch(err => console.error('Lỗi load phim:', err));
+
+  // Load suất chiếu theo phim được chọn
+  function loadSchedules() {
+      const movieId = document.getElementById('movieSelect').value;
+      const scheduleSelect = document.getElementById('scheduleSelect');
+      scheduleSelect.innerHTML = '<option value="">-- Chọn suất chiếu --</option>';
+
+      if (!movieId) return;
+
+      fetch(`/api/schedules/movie/${movieId}`)
+          .then(res => res.json())
+          .then(schedules => {
+              allSchedules = schedules;
+              if (schedules.length === 0) {
+                  scheduleSelect.innerHTML = '<option value="">Chưa có suất chiếu</option>';
+                  return;
+              }
+              schedules.forEach(s => {
+                  const opt = document.createElement('option');
+                  opt.value = `${s.date}|${s.time}`;
+                  opt.textContent = `${s.date} - ${s.time} (Phòng: ${s.room})`;
+                  scheduleSelect.appendChild(opt);
+              });
+          })
+          .catch(err => console.error('Lỗi load lịch chiếu:', err));
+  }
+
+  // Tìm danh sách booking
+  function searchBookings() {
+      const movieId = document.getElementById('movieSelect').value;
+      const scheduleValue = document.getElementById('scheduleSelect').value;
+
+      if (!movieId || !scheduleValue) {
+          alert('⚠️ Vui lòng chọn đầy đủ phim và suất chiếu!');
+          return;
+      }
+
+      const [date, time] = scheduleValue.split('|');
+      const container = document.getElementById('tableContainer');
+      container.innerHTML = '<div class="loading">Đang tải dữ liệu</div>';
+
+      fetch(`/api/bookings/admin/search?movieId=${movieId}&date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}`)
+          .then(res => res.json())
+          .then(bookings => {
+              document.getElementById('countLabel').textContent = bookings.length + ' vé';
+              renderTable(bookings);
+          })
+          .catch(err => {
+              console.error('Lỗi:', err);
+              container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Lỗi khi tải dữ liệu</p></div>';
+          });
+  }
+
+  function renderTable(bookings) {
+      const container = document.getElementById('tableContainer');
+
+      if (bookings.length === 0) {
+          container.innerHTML = `
+              <div class="empty-state">
+                  <div class="icon">🎟️</div>
+                  <p>Chưa có vé nào được đặt cho suất chiếu này</p>
+              </div>`;
+          return;
+      }
+
+      let html = `
+          <table>
+              <thead>
+                  <tr>
+                      <th>#</th>
+                      <th>Họ tên</th>
+                      <th>Username</th>
+                      <th>Số điện thoại</th>
+                      <th>Ghế</th>
+                      <th>Ngày chiếu</th>
+                      <th>Giờ chiếu</th>
+                      <th>Trạng thái</th>
+                  </tr>
+              </thead>
+              <tbody>`;
+
+      bookings.forEach((b, index) => {
+          html += `
+              <tr>
+                  <td>${index + 1}</td>
+                  <td>${b.name || '---'}</td>
+                  <td>${b.username || '---'}</td>
+                  <td>${b.phone || '---'}</td>
+                  <td><span class="seat-tag">${b.seat || '---'}</span></td>
+                  <td>${b.date || '---'}</td>
+                  <td>${b.time || '---'}</td>
+                  <td><span class="badge-confirmed">💳 Đã thanh toán</span></td>
+              </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+  }
+</script>
+
+</body>
+</html>

@@ -31,6 +31,11 @@ public class PageController {
         return "admin/schedule";
     }
 
+    @GetMapping("/admin/bookings")
+    public String bookings() {
+        return "admin/bookings";
+    }
+
     @GetMapping("/user")
     public String user() {
         return "user/user";
@@ -64,5 +69,10 @@ public class PageController {
     @GetMapping("/user/movies")
     public String movies() {
         return "user/movies";
+    }
+
+    @GetMapping("/movie")
+    public String moviePage() {
+        return "movie"; // movie.html
     }
 }
